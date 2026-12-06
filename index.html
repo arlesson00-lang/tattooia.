@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171717">
+<title>TattooIA</title>
+<style>
+:root{color-scheme:dark;--bg:#101010;--panel:#1c1c1c;--line:#333;--muted:#aaa;--accent:#c9a879;--good:#72c49a;--bad:#e58b8b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f5f5;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 18px 14px;background:#171717;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+h1{font-size:25px;margin:0;color:var(--accent);letter-spacing:.4px}header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+nav{display:flex;gap:7px;overflow:auto;padding:12px;background:#171717;position:sticky;top:78px;z-index:2}
+nav button{white-space:nowrap;border:1px solid var(--line);background:#222;color:#ddd;border-radius:22px;padding:9px 13px}
+nav button.active{background:var(--accent);color:#171717;border-color:var(--accent);font-weight:700}
+main{max-width:760px;margin:auto;padding:16px}
+h2{font-size:20px;margin:4px 0 14px}h3{font-size:16px;margin:0 0 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{background:#222;border:1px solid var(--line);border-radius:12px;padding:13px}.metric small{color:var(--muted);display:block}.metric strong{font-size:20px;display:block;margin-top:5px}
+label{display:block;font-size:13px;color:#ccc;margin:10px 0 5px}
+input,select,textarea{width:100%;background:#111;color:#fff;border:1px solid #444;border-radius:9px;padding:11px;font:inherit}
+textarea{min-height:75px;resize:vertical}
+button{cursor:pointer;font:inherit}.primary{width:100%;border:0;background:var(--accent);color:#171717;font-weight:750;padding:12px;border-radius:10px;margin-top:12px}
+.secondary{border:1px solid #555;background:#292929;color:#eee;padding:8px 11px;border-radius:9px}
+.danger{border:1px solid #754444;background:#392222;color:#ffb0b0;padding:7px 10px;border-radius:8px}
+.item{border-top:1px solid var(--line);padding:12px 0}.item:first-child{border-top:0}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.muted{color:var(--muted);font-size:13px}.tag{font-size:12px;color:var(--accent);border:1px solid #65553f;border-radius:20px;padding:3px 8px}
+.hidden{display:none!important}.empty{padding:22px;text-align:center;color:var(--muted)}
+.progress{height:9px;background:#333;border-radius:10px;overflow:hidden}.progress span{height:100%;display:block;background:var(--good)}
+footer{text-align:center;color:#777;font-size:12px;padding:18px}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.metric strong{font-size:17px}}
+</style>
+</head>
+<body>
+<header><h1>TattooIA</h1><p>Gestão do seu estúdio de tatuagem</p></header>
+<nav id="nav">
+<button class="active" data-tab="inicio">Início</button><button data-tab="agenda">Agenda</button><button data-tab="clientes">Clientes</button><button data-tab="financeiro">Financeiro</button><button data-tab="portfolio">Portfólio</button><button data-tab="ajustes">Ajustes</button>
+</nav>
+<main>
+<section id="inicio">
+<h2>Painel principal</h2>
+<div class="grid">
+<div class="metric"><small>Reservas ativas</small><strong id="mBookings">0</strong></div>
+<div class="metric"><small>Clientes cadastrados</small><strong id="mClients">0</strong></div>
+<div class="metric"><small>Recebido</small><strong id="mReceived">R$ 0,00</strong></div>
+<div class="metric"><small>A receber</small><strong id="mPending">R$ 0,00</strong></div>
+</div>
+<div class="card" style="margin-top:12px"><h3>Próximos passos</h3><p class="muted">Cadastre clientes e reservas. Os dados ficam guardados neste aparelho/navegador. Faça backups periódicos em Ajustes.</p></div>
+<div class="card"><div class="row"><h3>Próximas reservas</h3><button class="secondary" onclick="showTab('agenda')">Abrir agenda</button></div><div id="upcoming"></div></div>
+</section>
+
+<section id="agenda" class="hidden">
+<h2>Agenda e reservas</h2>
+<div class="card">
+<h3>Nova reserva</h3>
+<form id="bookingForm">
+<label>Cliente</label><input name="client" required placeholder="Nome do cliente">
+<label>WhatsApp (opcional)</label><input name="phone" placeholder="(85) 99999-9999">
+<div class="grid"><div><label>Data</label><input name="date" type="date" required></div><div><label>Horário</label><input name="time" type="time" required></div></div>
+<label>Projeto</label><input name="project" required placeholder="Ex.: Leão realista no antebraço">
+<div class="grid"><div><label>Valor combinado (R$)</label><input name="amount" type="number" min="0" step=".01" required placeholder="500"></div><div><label>Sinal (%)</label><input name="depositPct" type="number" min="0" max="100" step="1" value="15" required></div></div>
+<p class="muted" id="depositPreview">Sinal: R$ 0,00 · Saldo: R$ 0,00</p>
+<button class="primary">Salvar reserva</button>
+</form></div>
+<div class="card"><h3>Reservas cadastradas</h3><div id="bookingList"></div></div>
+</section>
+
+<section id="clientes" class="hidden">
+<h2>Clientes</h2>
+<div class="card"><h3>Novo cliente</h3><form id="clientForm">
+<label>Nome</label><input name="name" required>
+<label>WhatsApp</label><input name="phone" placeholder="(85) 99999-9999">
+<label>Ideia / estilo</label><input name="idea" placeholder="Ex.: Realismo sombrio, leão">
+<label>Local do corpo</label><input name="body" placeholder="Ex.: antebraço">
+<label>Observações</label><textarea name="notes"></textarea>
+<button class="primary">Salvar cliente</button></form></div>
+<div class="card"><h3>Carteira de clientes</h3><input id="clientSearch" placeholder="Buscar por nome ou telefone"><div id="clientList"></div></div>
+</section>
+
+<section id="financeiro" class="hidden">
+<h2>Financeiro</h2>
+<div class="grid">
+<div class="metric"><small>Recebido</small><strong id="fReceived">R$ 0,00</strong></div>
+<div class="metric"><small>A receber</small><strong id="fPending">R$ 0,00</strong></div>
+<div class="metric"><small>Despesas</small><strong id="fExpenses">R$ 0,00</strong></div>
+<div class="metric"><small>Resultado de caixa</small><strong id="fProfit">R$ 0,00</strong></div>
+</div>
+<div class="card" style="margin-top:12px"><h3>Meta mensal</h3><label>Meta de faturamento recebido (R$)</label><input id="goal" type="number" min="0" step=".01" value="5000"><p id="goalText" class="muted"></p><div class="progress"><span id="goalBar" style="width:0%"></span></div></div>
+<div class="card"><h3>Registrar despesa</h3><form id="expenseForm"><label>Descrição</label><input name="description" required placeholder="Agulhas, tinta, luvas..."><label>Valor (R$)</label><input name="value" type="number" min=".01" step=".01" required><label>Data</label><input name="date" type="date" required><button class="primary">Adicionar despesa</button></form></div>
+<div class="card"><h3>Despesas lançadas</h3><div id="expenseList"></div></div>
+</section>
+
+<section id="portfolio" class="hidden">
+<h2>Portfólio</h2>
+<div class="card"><h3>Cadastrar trabalho</h3><form id="workForm"><label>Nome do trabalho</label><input name="title" required placeholder="Ex.: Leão realista"><label>Categoria</label><select name="category"><option>Realismo sombrio</option><option>Religioso</option><option>Animais</option><option>Caveiras</option><option>Outros</option></select><label>Local do corpo</label><input name="body" placeholder="Antebraço"><label>Descrição / palavras-chave</label><textarea name="description" placeholder="Leão, preto e cinza, realismo..."></textarea><button class="primary">Salvar trabalho</button></form><p class="muted">Nesta primeira base, cadastramos os dados e palavras-chave. Envio e armazenamento de fotos será adicionado em uma etapa seguinte.</p></div>
+<div class="card"><h3>Trabalhos cadastrados</h3><div id="workList"></div></div>
+</section>
+
+<section id="ajustes" class="hidden">
+<h2>Ajustes e segurança</h2>
+<div class="card"><h3>Configurações do estúdio</h3><label>Nome do estúdio</label><input id="studio" value="Arlesson Tattoo"><label>Percentual padrão do sinal</label><input id="defaultPct" type="number" min="0" max="100" value="15"><button class="primary" id="saveSettings">Salvar configurações</button></div>
+<div class="card"><h3>Backup dos dados</h3><p class="muted">Exporte um arquivo de backup e guarde em local seguro. Para recuperar, importe o arquivo neste mesmo aplicativo.</p><button class="primary" id="exportBtn">Exportar backup</button><label>Restaurar backup JSON</label><input id="importFile" type="file" accept="application/json"><p class="muted" id="backupMsg"></p></div>
+<div class="card"><h3>Sobre esta versão</h3><p class="muted">Protótipo local do TattooIA. Ainda não tem sincronização entre aparelhos, integração com WhatsApp ou IA conectada. Não armazene informações sensíveis de clientes até configurar a proteção adequada.</p></div>
+</section>
+</main><footer>TattooIA · Protótipo local · Faça backups regularmente</footer>
+<script>
+const KEY='tattooia_local_v1';
+const blank={clients:[],bookings:[],expenses:[],works:[],settings:{studio:'Arlesson Tattoo',depositPct:15,goal:5000}};
+let db=load();
+function load(){try{return {...blank,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch(e){return structuredClone(blank)}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function money(n){return Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showTab(id){document.querySelectorAll('main section').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));window.scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function addItem(arr,obj){arr.unshift({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),...obj,createdAt:new Date().toISOString()})}
+document.getElementById('bookingForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),b={client:f.get('client').trim(),phone:f.get('phone').trim(),date:f.get('date'),time:f.get('time'),project:f.get('project').trim(),amount:Number(f.get('amount')),depositPct:Number(f.get('depositPct')),status:'Aguardando sinal',depositPaid:false,balancePaid:false};if(db.bookings.some(x=>x.date===b.date&&x.time===b.time&&x.status!=='Cancelado'))return alert('Já existe uma reserva ativa nesse horário.');addItem(db.bookings,b);save();e.target.reset();e.target.depositPct.value=db.settings.depositPct;};
+document.getElementById('bookingForm').addEventListener('input',e=>{if(e.target.name==='amount'||e.target.name==='depositPct'){let f=new FormData(e.currentTarget),a=Number(f.get('amount')),d=a*Number(f.get('depositPct'))/100;document.getElementById('depositPreview').textContent=`Sinal: ${money(d)} · Saldo: ${money(a-d)}`}});
+document.getElementById('clientForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);addItem(db.clients,{name:f.get('name').trim(),phone:f.get('phone').trim(),idea:f.get('idea').trim(),body:f.get('body').trim(),notes:f.get('notes').trim(),history:[]});save();e.target.reset()};
+document.getElementById('expenseForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);addItem(db.expenses,{description:f.get('description').trim(),value:Number(f.get('value')),date:f.get('date')});save();e.target.reset()};
+document.getElementById('workForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);addItem(db.works,{title:f.get('title').trim(),category:f.get('category'),body:f.get('body').trim(),description:f.get('description').trim()});save();e.target.reset()};
+document.getElementById('clientSearch').oninput=renderClients;
+document.getElementById('goal').onchange=e=>{db.settings.goal=Number(e.target.value)||0;save()};
+document.getElementById('saveSettings').onclick=()=>{db.settings.studio=document.getElementById('studio').value.trim()||'TattooIA';db.settings.depositPct=Number(document.getElementById('defaultPct').value)||0;save();alert('Configurações salvas.')};
+document.getElementById('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-tattooia.json';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('importFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let x=JSON.parse(await file.text());if(!x||!Array.isArray(x.clients)||!Array.isArray(x.bookings))throw Error();if(confirm('Restaurar este backup? Os dados atuais serão substituídos.')){db={...blank,...x};save();document.getElementById('backupMsg').textContent='Backup restaurado.'}}catch(err){document.getElementById('backupMsg').textContent='Arquivo inválido ou incompatível.'}e.target.value=''};
+function updateBooking(id,key,val){let b=db.bookings.find(x=>x.id===id);if(b){b[key]=val;if(key==='status'&&val==='Confirmado')b.depositPaid=true;save()}}
+function renderBookings(){let el=document.getElementById('bookingList');el.innerHTML=db.bookings.length?db.bookings.map(b=>`<div class="item"><div class="row"><b>${esc(b.client)}</b><span class="tag">${esc(b.status)}</span></div><p class="muted">${esc(b.date)} às ${esc(b.time)} · ${esc(b.project)}</p><p>${money(b.amount)} · Sinal ${money(b.amount*b.depositPct/100)}</p><label>Status</label><select onchange="updateBooking('${b.id}','status',this.value)">${['Aguardando sinal','Confirmado','Cancelado','Concluído'].map(s=>`<option ${b.status===s?'selected':''}>${s}</option>`).join('')}</select><label><input style="width:auto" type="checkbox" ${b.depositPaid?'checked':''} onchange="updateBooking('${b.id}','depositPaid',this.checked)"> Sinal recebido</label><label><input style="width:auto" type="checkbox" ${b.balancePaid?'checked':''} onchange="updateBooking('${b.id}','balancePaid',this.checked)"> Saldo recebido</label><button class="danger" onclick="if(confirm('Excluir esta reserva?')){db.bookings=db.bookings.filter(x=>x.id!=='${b.id}');save()}">Excluir</button></div>`).join(''):'<div class="empty">Nenhuma reserva cadastrada.</div>'}
+function renderClients(){let q=(document.getElementById('clientSearch')?.value||'').toLowerCase(),el=document.getElementById('clientList');let list=db.clients.filter(c=>(c.name+' '+c.phone).toLowerCase().includes(q));el.innerHTML=list.length?list.map(c=>`<div class="item"><b>${esc(c.name)}</b><p class="muted">${esc(c.phone)} · ${esc(c.idea)} · ${esc(c.body)}</p><p>${esc(c.notes)}</p><label>Adicionar nota ao histórico</label><input id="hist-${c.id}" placeholder="Ex.: avaliação realizada"><button class="secondary" onclick="let i=document.getElementById('hist-${c.id}');if(i.value.trim()){let c=db.clients.find(x=>x.id==='${c.id}');c.history.unshift(i.value.trim());save()}">Salvar histórico</button>${(c.history||[]).map(h=>`<p class="muted">• ${esc(h)}</p>`).join('')}<p><button class="danger" onclick="if(confirm('Excluir cliente?')){db.clients=db.clients.filter(x=>x.id!=='${c.id}');save()}">Excluir cliente</button></p></div>`).join(''):'<div class="empty">Nenhum cliente encontrado.</div>'}
+function render(){let active=db.bookings.filter(b=>b.status!=='Cancelado'),received=active.reduce((s,b)=>s+(b.depositPaid?b.amount*b.depositPct/100:0)+(b.balancePaid?b.amount*(1-b.depositPct/100):0),0),pending=active.reduce((s,b)=>s+(b.depositPaid?0:b.amount*b.depositPct/100)+(b.balancePaid?0:b.amount*(1-b.depositPct/100)),0),expenses=db.expenses.reduce((s,x)=>s+x.value,0),profit=received-expenses;
+document.getElementById('mBookings').textContent=active.length;document.getElementById('mClients').textContent=db.clients.length;document.getElementById('mReceived').textContent=money(received);document.getElementById('mPending').textContent=money(pending);
+document.getElementById('fReceived').textContent=money(received);document.getElementById('fPending').textContent=money(pending);document.getElementById('fExpenses').textContent=money(expenses);document.getElementById('fProfit').textContent=money(profit);
+document.getElementById('goal').value=db.settings.goal;let pct=db.settings.goal>0?Math.min(100,received/db.settings.goal*100):0;document.getElementById('goalText').textContent=`${pct.toFixed(0)}% da meta · ${money(Math.max(0,db.settings.goal-received))} restantes`;document.getElementById('goalBar').style.width=pct+'%';
+document.getElementById('studio').value=db.settings.studio;document.getElementById('defaultPct').value=db.settings.depositPct;
+renderBookings();renderClients();document.getElementById('expenseList').innerHTML=db.expenses.length?db.expenses.map(x=>`<div class="item row"><div><b>${esc(x.description)}</b><p class="muted">${esc(x.date)}</p></div><div>${money(x.value)} <button class="danger" onclick="db.expenses=db.expenses.filter(y=>y.id!=='${x.id}');save()">×</button></div></div>`).join(''):'<div class="empty">Nenhuma despesa lançada.</div>';
+document.getElementById('workList').innerHTML=db.works.length?db.works.map(w=>`<div class="item"><b>${esc(w.title)}</b> <span class="tag">${esc(w.category)}</span><p class="muted">${esc(w.body)} · ${esc(w.description)}</p><button class="danger" onclick="db.works=db.works.filter(x=>x.id!=='${w.id}');save()">Excluir</button></div>`).join(''):'<div class="empty">Nenhum trabalho cadastrado.</div>';
+let next=active.filter(b=>b.date>=new Date().toISOString().slice(0,10)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,5);document.getElementById('upcoming').innerHTML=next.length?next.map(b=>`<div class="item"><b>${esc(b.client)}</b><p class="muted">${esc(b.date)} às ${esc(b.time)} · ${esc(b.project)}</p></div>`).join(''):'<div class="empty">Nenhuma reserva futura.</div>'}
+render();
+</script></body></html>
